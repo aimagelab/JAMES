@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "james"
+version = "0.1.0"
+description = "JAMES: object-hallucination detection in VLM descriptions with J-List, a Jacobian lens fitted on visual tokens"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+dependencies = [
+    "numpy",
+    "safetensors",
+    "nltk",
+]
+
+[project.optional-dependencies]
+# GPU side: generation, J-List readouts, fitting. transformers >= 5.5 is required for Qwen3.5;
+# the released weights were produced with torch 2.11 / transformers 5.9.
+models = ["torch>=2.5", "transformers>=5.5", "accelerate", "pillow", "huggingface_hub"]
+# training JAMES (PCA, logistic regression, CV)
+train = ["scikit-learn>=1.5"]
+
+[project.scripts]
+james = "james.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["james*"]
+
+[tool.setuptools.package-data]
+"james.data" = ["*.txt", "*.json", "LICENSE*"]
+"james._vendor" = ["LICENSE*"]
+"james._vendor.jlens" = ["LICENSE"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+extend-exclude = ["james/_vendor"]

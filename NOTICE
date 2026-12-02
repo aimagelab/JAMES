@@ -1,0 +1,19 @@
+JAMES / J-List
+Copyright 2026 The JAMES authors
+
+This repository includes third-party code:
+
+* james/_vendor/jlens/ -- core of the Jacobian lens reference implementation ("jlens",
+  companion code of "Verbalizable Representations Form a Global Workspace in Language Models",
+  https://transformer-circuits.pub/2026/workspace/index.html), Copyright 2026 Anthropic PBC,
+  Apache License 2.0 (james/_vendor/jlens/LICENSE). Imports made relative, code otherwise unchanged.
+
+* james/_vendor/inflect.py -- the singularize() rules of Pattern 3.6 (pattern.en),
+  Copyright (c) 2010-2013 University of Antwerp, Belgium, BSD-3-Clause (james/_vendor/LICENSE.pattern);
+  includes rules adapted from Bermi Ferrer's Inflector (MIT-style notice in the file).
+
+* james/chair.py and james/data/chair_synonyms.txt -- adapted from the CHAIR implementation of
+  GLSim (https://github.com/deeplearning-wisc/glsim, Apache License 2.0, james/data/LICENSE.glsim),
+  itself derived from https://github.com/LisaAnne/Hallucination (Rohrbach et al., EMNLP 2018).
+
+* james/vlm.py -- multimodal fitting code first written as an extension of jlens.
