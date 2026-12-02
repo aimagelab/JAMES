@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When Text Lies, Patches Don't: Jacobian Lenses for Object Hallucination Detection in Multimodal LLMs</title>
+  <meta name="description" content="J-List, a closed-form Jacobian lens that decodes visual tokens, and JAMES, an object hallucination detector for multimodal LLMs built on it.">
+
+  <meta property="og:title" content="When Text Lies, Patches Don't">
+  <meta property="og:description" content="Jacobian lenses for object hallucination detection in multimodal LLMs.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="static/img/teaser.webp">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='13' cy='13' r='9.5' fill='%23fffdf9' stroke='%230b4f7c' stroke-width='3'/%3E%3Cpath d='M20 20l8 8' stroke='%2323211e' stroke-width='4' stroke-linecap='round'/%3E%3Crect x='9' y='9' width='3.6' height='3.6' fill='%231f78b4'/%3E%3Crect x='13.4' y='13.4' width='3.6' height='3.6' fill='%231f78b4'/%3E%3Crect x='13.4' y='9' width='3.6' height='3.6' fill='%2390c3e6'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/main.css">
+  <script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap wide">
+    <div class="case-tag">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21" stroke-linecap="round"/></svg>
+      Case file &middot; object hallucination
+    </div>
+
+    <h1>
+      When Text <span class="lies">Lies</span>, <span class="patches">Patches</span> Don't
+      <span class="sub">Jacobian Lenses for Object Hallucination Detection in Multimodal LLMs</span>
+    </h1>
+
+    <div class="authors">
+      <span>Davide Bucciarelli<sup>1,2,3</sup></span>
+      <span>Chongzhe Zhang<sup>3,4</sup></span>
+      <span>Driton Salihu<sup>3</sup></span>
+      <span>Marcella Cornia<sup>1</sup></span>
+      <span>Lorenzo Baraldi<sup>1</sup></span>
+      <span>Feng Liu<sup>3</sup></span>
+    </div>
+    <div class="affils">
+      <span><sup>1</sup>University of Modena and Reggio Emilia</span>
+      <span><sup>2</sup>University of Pisa</span>
+      <span><sup>3</sup>AI Reliability Lab, Huawei Heisenberg Research Center, Munich</span>
+      <span><sup>4</sup>Technical University of Berlin</span>
+    </div>
+
+    <div class="buttons">
+      <a class="btn" href="https://arxiv.org/abs/2612.04517">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.75h8l4.25 4.25V21.25H6z"/><path d="M14 2.75V7h4.25M9 12h6M9 15.5h6M9 19h4"/></svg>
+        arXiv
+      </a>
+      <a class="btn" href="https://github.com/aimagelab/JAMES">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        Code &amp; models
+      </a>
+      <a class="btn" href="#citation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7h4v4c0 3-1.5 5-4 6M14 7h4v4c0 3-1.5 5-4 6"/></svg>
+        BibTeX
+      </a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section id="teaser">
+  <div class="wrap wide">
+    <div class="teaser-grid">
+      <figure>
+        <div class="plate" data-tag="Exhibit A">
+          <img src="static/img/teaser.webp" alt="A cat under an umbrella. The MLLM describes a cat, an umbrella and a person holding it. J-List highlights the cat and the umbrella patches and stays silent on the hallucinated person; JAMES gives the person a hallucination probability of 0.90." width="1400" height="1140">
+        </div>
+      </figure>
+      <div>
+        <p class="eyebrow">Exhibit A &middot; the clue</p>
+        <h2>The caption mentions a person. The image patches never do.</h2>
+        <p>
+          When an MLLM hallucinates an object, the text side of the model has already committed to it.
+          The intermediate <em>visual</em> tokens, however, still carry what is actually in the image.
+          We just need the right lens to read them.
+        </p>
+        <p>
+          Our lens, <b class="jlist">J-List</b>, decodes every image patch at every layer: it localizes the cat and the umbrella
+          and remains silent on the hallucinated person, where the Logit Lens lights up spurious patches.
+          Pairing this visual evidence with the mention's decoding state <span class="hm">h<sub>m</sub></span>, our detector
+          <b class="james">JAMES</b> separates real from hallucinated mentions.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="abstract">
+  <div class="wrap">
+    <p class="eyebrow">Summary of the case</p>
+    <h2>Abstract</h2>
+    <p>
+      While Multimodal Large Language Models (MLLMs) exhibit remarkable capabilities, they remain prone to hallucinating nonexistent objects when describing visual scenes. A natural approach to detect such hallucinations is to inspect intermediate hidden states via representation lenses to verify whether a generated object is genuinely supported by visual evidence. However, existing approaches fail when applied to visual tokens, which are typically masked from the language-modeling loss during training and follow a distribution misaligned with that of textual tokens.
+    </p>
+    <p>
+      In this work, we decode intermediate visual representations by introducing a closed-form Jacobian lens that maps visual tokens to the vocabulary space by computing the sensitivity of supervised textual outputs with respect to intermediate visual states. Across semantic segmentation evaluations, our lens decodes object content with substantially higher accuracy than existing representation lenses throughout the network. We then show that multi-layer visual evidence extracted via our lens, paired with a text-side decoding state, provides strong complementary signals for object hallucination detection. Combining both sources with a lightweight linear classifier, our detector, <b class="james">JAMES</b> (<b>JA</b>cobian <b>ME</b>ntion <b>S</b>corer), achieves state-of-the-art performance on COCO (up to 95.6 AUROC) and generalizes zero-shot to Objects365 and Pascal VOC, outperforming 14 recent competitors across six different MLLM backbones.
+    </p>
+  </div>
+</section>
+
+<section id="method">
+  <div class="wrap wide">
+    <div class="wrap" style="padding:0">
+      <p class="eyebrow">Exhibit B &middot; the method</p>
+      <h2>Reading the image tokens, then scoring every mention</h2>
+      <ol class="points">
+        <li>
+          <b class="jlist">J-List</b> is a Jacobian lens built for visual tokens. It is fitted in closed form, on the MLLM's own answers
+          to <em>&ldquo;List all the objects in this image&rdquo;</em>, by averaging how the listed object words at the last layer
+          respond to the image tokens of each intermediate layer. One lens per layer, fitted once per model on 100 unlabeled images.
+        </li>
+        <li>
+          For each object mention <em>m</em> in a generated caption, J-List reads all image patches at every layer and summarizes
+          where the word (and its class) shows up: the <b class="jlist">visual evidence</b> <span class="jlist">v<sub>m</sub></span>.
+        </li>
+        <li>
+          <b class="james">JAMES</b> pairs <span class="jlist">v<sub>m</sub></span> with the <span class="hm">decoding state h<sub>m</sub></span>
+          (the PCA-reduced hidden state at the mention) and feeds both to a logistic regression trained on ~500 labeled images,
+          which outputs <em>p</em>(hallucinated&thinsp;|&thinsp;<em>m</em>).
+        </li>
+      </ol>
+    </div>
+    <figure style="margin-top:22px">
+      <div class="plate" data-tag="Exhibit B">
+        <img src="static/img/method.webp" alt="Overview of JAMES. (a) Fitting J-List from images paired with object lists generated by the MLLM. (b) Each mention is described by the visual evidence v_m read by J-List on the image patches at every layer and by the decoding state h_m; a logistic regression classifies it as grounded or hallucinated." width="2400" height="841" loading="lazy">
+      </div>
+      <figcaption>
+        <b>Overview of JAMES.</b> <b>(a)</b> J-List is fitted on images paired with the object lists generated by the MLLM.
+        <b>(b)</b> Each mention <em>m</em> of a generated caption is described by the visual evidence <em>v<sub>m</sub></em>, read by J-List
+        on the image patches at every layer, and by the decoding state <em>h<sub>m</sub></em> at its position;
+        a logistic regression on [<em>v<sub>m</sub></em>, <em>h<sub>m</sub></em>] classifies it as grounded or hallucinated.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="lens">
+  <div class="wrap wide">
+    <div class="wrap" style="padding:0">
+      <p class="eyebrow">Exhibit C &middot; the lens</p>
+      <h2>J-List decodes visual tokens more accurately than existing lenses</h2>
+      <p>
+        We test each lens as a segmentation model: for each image patch covered by a COCO object, do the 10 most probable
+        tokens decoded from that patch include the object's name (Pass@10)? Lenses designed for text tokens (Logit Lens, Tuned Lens, the text J-Lens) struggle on visual tokens,
+        which are never supervised by the language-modeling loss. J-List is the most accurate lens in early and middle layers,
+        across all architectures and scales.
+      </p>
+    </div>
+    <figure>
+      <div class="plate" data-tag="Exhibit C">
+        <img src="static/img/seg_layers.webp" alt="Pass@10 by layer for six MLLMs: J-List is above the text J-Lens, Tuned Lens, Logit Lens and EmbedLens in early and middle layers." width="2400" height="604" loading="lazy">
+      </div>
+      <figcaption>
+        <b>Segmentation performance by layer.</b> Pass@10 (%) of J-List, the text J-Lens (J-Txt), the Tuned Lens, the Logit Lens
+        and EmbedLens for each layer of six MLLMs.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="results">
+  <div class="wrap wide">
+    <div class="wrap" style="padding:0">
+      <p class="eyebrow">Exhibit D &middot; the record</p>
+      <h2>Hallucination detection, in and out of domain</h2>
+      <p>
+        AUROC over all object mentions. All detectors use the same 500 COCO calibration images, and learned competitors are
+        refitted on them wherever their recipe allows. <b>In domain</b>, we test on 5,000 held-out COCO images.
+        <b>Out of domain</b>, the detectors fitted on COCO are applied zero-shot, refitting neither the lens nor the classifier,
+        to Objects365 and Pascal VOC 2012. Best in <b>bold</b>, second best <span style="text-decoration:underline;text-underline-offset:3px">underlined</span>.
+      </p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Benchmark">
+      <button class="tab" role="tab" id="tab-coco" aria-controls="panel-coco" aria-selected="true">In domain<span class="long"> &middot; COCO</span></button>
+      <button class="tab" role="tab" id="tab-ood" aria-controls="panel-ood" aria-selected="false" tabindex="-1">Out of domain<span class="long"> &middot; Objects365 + VOC</span></button>
+    </div>
+    <div class="plate table-plate">
+    <div class="table-scroll" role="tabpanel" id="panel-coco" aria-labelledby="tab-coco">
+      <table class="results">
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th style="text-align:left">Venue</th>
+            <th>LLaVA-1.5<small>7B</small></th>
+            <th>Gemma-3<small>4B</small></th>
+            <th>Qwen3.5<small>4B</small></th>
+            <th>LLaVA-1.5<small>13B</small></th>
+            <th>Gemma-3<small>12B</small></th>
+            <th>Qwen3.5<small>9B</small></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="group"><td colspan="8">Zero-shot methods</td></tr>
+          <tr class="extra"><td>ProjectAway</td><td class="venue">ICLR'25</td><td>74.7</td><td>63.5</td><td>68.5</td><td>71.5</td><td>63.9</td><td>67.4</td></tr>
+          <tr><td>Contextual lens</td><td class="venue">NAACL'25</td><td>86.0</td><td>78.6</td><td>80.8</td><td>85.0</td><td>81.0</td><td>80.8</td></tr>
+          <tr class="extra"><td>GLSim</td><td class="venue">NeurIPS'25</td><td>83.2</td><td>71.3</td><td>70.6</td><td>82.9</td><td>71.5</td><td>76.9</td></tr>
+          <tr class="extra"><td>PAS</td><td class="venue">CVPR'26</td><td>82.5</td><td>65.8</td><td>68.7</td><td>80.6</td><td>69.7</td><td>68.4</td></tr>
+          <tr class="extra"><td>InsLen</td><td class="venue">ICML'26</td><td>81.1</td><td>46.0</td><td>76.9</td><td>82.5</td><td>63.8</td><td>73.9</td></tr>
+          <tr class="extra"><td>VisER</td><td class="venue">EMNLP'26</td><td>79.6</td><td>62.8</td><td>66.3</td><td>80.0</td><td>65.0</td><td>66.8</td></tr>
+
+          <tr class="group"><td colspan="8">Learned methods</td></tr>
+          <tr><td>MetaToken</td><td class="venue">VISAPP'25</td><td>89.0</td><td>80.6</td><td>80.6</td><td>88.7</td><td>80.4</td><td>81.6</td></tr>
+          <tr class="extra"><td>HIRE (router)</td><td class="venue">ICLR'26</td><td>82.3</td><td>44.6</td><td>46.8</td><td>80.7</td><td>65.8</td><td>44.7</td></tr>
+          <tr class="extra"><td>Overthinking</td><td class="venue">CVPRF'26</td><td>87.2</td><td>81.0</td><td>68.6</td><td>86.1</td><td>80.8</td><td>78.2</td></tr>
+          <tr><td>VIB-Probe</td><td class="venue">ACL'26</td><td>89.7</td><td>91.2</td><td>93.0</td><td>90.1</td><td>91.4</td><td class="u">93.5</td></tr>
+          <tr><td>HaloProbe</td><td class="venue">ICML'26</td><td>90.5</td><td>90.9</td><td>91.6</td><td>89.6</td><td>89.9</td><td>91.2</td></tr>
+          <tr><td>TruthLens</td><td class="venue">ECCV'26</td><td class="u">90.8</td><td>90.0</td><td>91.6</td><td class="u">91.2</td><td class="u">92.4</td><td>92.0</td></tr>
+          <tr><td>UniProbe</td><td class="venue">arXiv'26</td><td>90.1</td><td class="u">91.4</td><td>92.1</td><td>89.7</td><td>91.6</td><td>91.4</td></tr>
+          <tr class="extra"><td>CADMP</td><td class="venue">arXiv'26</td><td>84.4</td><td>79.9</td><td>69.9</td><td>83.9</td><td>79.9</td><td>69.3</td></tr>
+
+          <tr class="group"><td colspan="8">Lens-based methods (ours)</td></tr>
+          <tr class="extra"><td><i>v<sub>m</sub></i> (Logit Lens)</td><td class="venue"></td><td>84.9</td><td>89.4</td><td>89.8</td><td>86.1</td><td>90.1</td><td>87.6</td></tr>
+          <tr class="extra"><td><i>v<sub>m</sub></i> (J-Txt)</td><td class="venue"></td><td>87.4</td><td>89.8</td><td>91.5</td><td>87.1</td><td>89.2</td><td>89.9</td></tr>
+          <tr class="extra"><td><i>v<sub>m</sub></i> (Tuned Lens)</td><td class="venue"></td><td>84.0</td><td>87.6</td><td>89.5</td><td>83.4</td><td>87.8</td><td>88.5</td></tr>
+          <tr><td><i>v<sub>m</sub></i> (J-List)</td><td class="venue"></td><td>89.7</td><td>90.0</td><td class="u">93.3</td><td>89.5</td><td>90.7</td><td>92.7</td></tr>
+          <tr class="ours"><td>JAMES: <i>v<sub>m</sub></i> (J-List) + <i>h<sub>m</sub></i> <span class="stamp sm blue">Best on all 6</span></td><td class="venue"></td><td>92.3</td><td>94.0</td><td>95.5</td><td>92.3</td><td>94.3</td><td>95.6</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-scroll" role="tabpanel" id="panel-ood" aria-labelledby="tab-ood" hidden>
+      <table class="results ood">
+        <thead>
+          <tr class="super">
+            <th></th>
+            <th colspan="6">Objects365</th>
+            <th colspan="6" class="sep">Pascal VOC 2012</th>
+          </tr>
+          <tr class="fam">
+            <th></th>
+            <th colspan="2">LLaVA-1.5</th><th colspan="2">Gemma-3</th><th colspan="2">Qwen3.5</th><th colspan="2" class="sep">LLaVA-1.5</th><th colspan="2">Gemma-3</th><th colspan="2">Qwen3.5</th>
+          </tr>
+          <tr class="sizes">
+            <th>Method</th>
+            <th>7B</th><th>13B</th><th>4B</th><th>12B</th><th>4B</th><th>9B</th><th class="sep">7B</th><th>13B</th><th>4B</th><th>12B</th><th>4B</th><th>9B</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="group"><td colspan="13">Zero-shot methods</td></tr>
+          <tr class="extra"><td>ProjectAway</td><td>69.3</td><td>66.8</td><td>59.3</td><td>61.3</td><td>66.0</td><td>66.3</td><td>68.1</td><td>67.1</td><td>59.8</td><td>63.7</td><td>63.3</td><td>63.5</td></tr>
+          <tr><td>Contextual lens</td><td>75.7</td><td>75.7</td><td>73.1</td><td>70.1</td><td>77.9</td><td>77.2</td><td>84.7</td><td>81.9</td><td>71.2</td><td>77.3</td><td>75.1</td><td>74.6</td></tr>
+          <tr class="extra"><td>GLSim</td><td>70.1</td><td>70.0</td><td>61.5</td><td>64.0</td><td>64.5</td><td>66.4</td><td>84.1</td><td>82.6</td><td>70.2</td><td>73.8</td><td>64.6</td><td>72.9</td></tr>
+          <tr class="extra"><td>PAS</td><td>71.5</td><td>69.4</td><td>56.4</td><td>57.9</td><td>60.7</td><td>60.8</td><td>80.5</td><td>80.1</td><td>67.4</td><td>70.0</td><td>66.1</td><td>65.9</td></tr>
+          <tr class="extra"><td>InsLen</td><td>69.9</td><td>69.4</td><td>46.4</td><td>51.9</td><td>67.0</td><td>64.4</td><td>83.5</td><td>85.5</td><td>47.2</td><td>59.4</td><td>76.8</td><td>75.1</td></tr>
+          <tr class="extra"><td>VisER</td><td>73.1</td><td>73.3</td><td>59.9</td><td>61.5</td><td>62.2</td><td>63.3</td><td>76.4</td><td>75.5</td><td>58.4</td><td>64.1</td><td>62.3</td><td>62.4</td></tr>
+          <tr class="group"><td colspan="13">Learned methods</td></tr>
+          <tr><td>MetaToken</td><td>76.3</td><td>75.4</td><td>71.4</td><td>70.7</td><td>70.9</td><td>72.3</td><td>84.2</td><td>85.2</td><td>76.6</td><td>74.2</td><td>74.0</td><td>74.3</td></tr>
+          <tr class="extra"><td>HIRE (router)</td><td>68.5</td><td>66.7</td><td>51.9</td><td>58.0</td><td>46.1</td><td>45.6</td><td>81.0</td><td>76.9</td><td>44.3</td><td>68.6</td><td>55.2</td><td>60.5</td></tr>
+          <tr class="extra"><td>Overthinking</td><td>76.4</td><td>74.6</td><td>68.9</td><td>69.7</td><td>63.3</td><td>68.3</td><td>85.7</td><td>85.4</td><td>79.2</td><td>79.3</td><td>72.9</td><td>73.2</td></tr>
+          <tr><td>VIB-Probe</td><td>78.1</td><td>78.3</td><td class="u">79.2</td><td class="u">80.8</td><td class="u">81.4</td><td class="u">81.9</td><td>87.7</td><td>88.7</td><td class="u">89.6</td><td>87.1</td><td class="u">90.9</td><td>88.6</td></tr>
+          <tr><td>HaloProbe</td><td>79.5</td><td>77.6</td><td>78.4</td><td>77.0</td><td>81.2</td><td>80.1</td><td>88.0</td><td>86.9</td><td>85.9</td><td>85.8</td><td>87.4</td><td>88.7</td></tr>
+          <tr><td>TruthLens</td><td>78.8</td><td class="u">78.4</td><td>75.5</td><td>79.8</td><td>79.2</td><td>79.5</td><td><b>91.8</b></td><td class="u">91.9</td><td>87.9</td><td>89.2</td><td>89.0</td><td class="u">89.4</td></tr>
+          <tr><td>UniProbe</td><td class="u">79.9</td><td>77.8</td><td>77.0</td><td>79.2</td><td>80.4</td><td>79.6</td><td>88.3</td><td>89.8</td><td>89.5</td><td class="u">89.9</td><td>88.5</td><td>88.7</td></tr>
+          <tr class="extra"><td>CADMP</td><td>72.1</td><td>70.9</td><td>67.8</td><td>69.2</td><td>62.9</td><td>63.2</td><td>83.2</td><td>83.0</td><td>77.3</td><td>77.1</td><td>67.6</td><td>64.2</td></tr>
+          <tr class="group"><td colspan="13">Ours</td></tr>
+          <tr class="ours"><td>JAMES: <i>v<sub>m</sub></i> (J-List) + <i>h<sub>m</sub></i> <span class="stamp sm blue">Best in 11 of 12</span></td><td>83.9</td><td>82.3</td><td>82.7</td><td>82.4</td><td>85.8</td><td>85.2</td><td class="u nb">91.5</td><td>92.1</td><td>93.5</td><td>94.5</td><td>94.9</td><td>94.1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    </div>
+    <div class="table-foot">
+      <span data-for="panel-coco">AUPR, AMBER and further ablations are in the paper.</span>
+      <span data-for="panel-ood" hidden>Objects365: 5,000 test images, 365 categories. Pascal VOC: all 5,823 images of the 2012 <code>val</code> split. AMBER is in the paper.</span>
+      <button class="linkish" id="toggle-rows" type="button" aria-expanded="false">Show all 14 competitors</button>
+    </div>
+
+    <div class="teaser-grid" style="margin-top:44px;align-items:start">
+      <div>
+        <h3 style="margin-top:0">Few labels go a long way</h3>
+        <p class="muted">
+          JAMES is a linear classifier on two compact feature vectors, so it learns from few labeled images:
+          its AUROC on held-out COCO stays above the trained competitors as the number of training images shrinks.
+        </p>
+      </div>
+      <figure class="tight" style="margin:0">
+        <div class="plate" data-tag="Exhibit D-2">
+          <img src="static/img/label_efficiency.webp" alt="AUROC on held-out COCO as a function of the number of training images for trained detectors; JAMES is on top." width="1400" height="732" loading="lazy">
+        </div>
+        <figcaption><b>Label efficiency against the competitors.</b> AUROC on held-out COCO vs. number of training images (log scale).</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="qualitative">
+  <div class="wrap wide">
+    <div class="wrap" style="padding:0">
+      <p class="eyebrow">Exhibit E &middot; under the magnifying glass</p>
+      <h2>Qualitative examples</h2>
+      <p>
+        The Logit Lens finds a &ldquo;cat&rdquo; in a metal strip and misses tangerines and books that are really there.
+        J-List reads the patches correctly, and JAMES's verdict follows.
+      </p>
+    </div>
+    <figure>
+      <div class="plate" data-tag="Exhibit E">
+        <img src="static/img/qualitative.webp" alt="Three examples. LLaVA-1.5-7B, hallucinated cat: Logit Lens lights up patches, J-List stays silent, p(hall) 0.73. Gemma-3-4B, real tangerine: J-List covers the tangerines, p(hall) 0.14. Qwen3.5-4B, real book: J-List covers the bookshelf, p(hall) 0.23." width="2400" height="590" loading="lazy">
+        <div class="verdicts" aria-label="JAMES verdicts"><div><span class="stamp red">Hallucinated</span></div><div><span class="stamp blue">Grounded</span></div><div><span class="stamp blue">Grounded</span></div></div>
+      </div>
+      <figcaption>
+        For each mention, the visual tokens where the word is in the top-5 decoded by the Logit Lens (left) or J-List (right)
+        at any layer (darker: higher rank). Below each map, JAMES's hallucination probability with that lens.
+        Stamps: JAMES's verdict with J-List, which matches the ground truth in all three cases.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="citation">
+  <div class="wrap">
+    <p class="eyebrow">For the record</p>
+    <h2>Citation</h2>
+    <div class="bib">
+      <button class="copy" id="copy-bib" type="button" aria-label="Copy BibTeX">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></svg>
+        <span>Copy</span>
+      </button>
+<pre id="bibtex"><code>@article{bucciarelli2026text,
+  title   = {When Text Lies, Patches Don't: Jacobian Lenses for
+             Object Hallucination Detection in Multimodal LLMs},
+  author  = {Bucciarelli, Davide and Zhang, Chongzhe and Salihu, Driton
+             and Cornia, Marcella and Baraldi, Lorenzo and Liu, Feng},
+  journal = {arXiv preprint arXiv:2612.04517},
+  year    = {2026}
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="mono">Case open.</span>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged figure"><img alt=""></div>
+
+<script>
+  // copy BibTeX
+  const copyBtn = document.getElementById("copy-bib");
+  copyBtn.addEventListener("click", async () => {
+    const text = document.getElementById("bibtex").innerText;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const r = document.createRange(); r.selectNodeContents(document.getElementById("bibtex"));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand("copy"); s.removeAllRanges();
+    }
+    copyBtn.classList.add("done");
+    copyBtn.querySelector("span").textContent = "Copied";
+    setTimeout(() => { copyBtn.classList.remove("done"); copyBtn.querySelector("span").textContent = "Copy"; }, 1800);
+  });
+
+  // full results table
+  const tbls = document.querySelectorAll("table.results");
+  const tgl = document.getElementById("toggle-rows");
+  tgl.addEventListener("click", () => {
+    const on = !tbls[0].classList.contains("show-all");
+    tbls.forEach(t => t.classList.toggle("show-all", on));
+    tgl.setAttribute("aria-expanded", on);
+    tgl.textContent = on ? "Show fewer" : "Show all 14 competitors";
+  });
+
+  // in-domain / out-of-domain tabs
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const select = tab => {
+    tabs.forEach(t => {
+      const on = t === tab, id = t.getAttribute("aria-controls");
+      t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
+      document.getElementById(id).hidden = !on;
+      document.querySelectorAll(`[data-for="${id}"]`).forEach(el => el.hidden = !on);
+    });
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(t));
+    t.addEventListener("keydown", e => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      select(n); n.focus();
+    });
+  });
+
+  // placeholder links
+  document.querySelectorAll('a[aria-disabled="true"]').forEach(a => a.addEventListener("click", e => e.preventDefault()));
+
+  // verdict stamps land when scrolled into view
+  const stamps = document.querySelectorAll(".stamp:not(.sm)");
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(entries => entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      e.target.querySelectorAll(".stamp").forEach((st, i) => setTimeout(() => st.classList.add("landed"), 250 + i * 320));
+      io.unobserve(e.target);
+    }), { threshold: 0.6 });
+    document.querySelectorAll(".verdicts").forEach(v => io.observe(v));
+  } else stamps.forEach(st => st.classList.add("landed"));
+
+  // magnifying glass over the figures (mouse only)
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    document.querySelectorAll(".plate img").forEach(img => {
+      const plate = img.closest(".plate");
+      const loupe = document.createElement("div");
+      loupe.className = "loupe"; loupe.setAttribute("aria-hidden", "true");
+      plate.appendChild(loupe);
+      const R = 91;  // inner radius (190 px minus the 4 px border, halved)
+      img.addEventListener("mousemove", e => {
+        const r = img.getBoundingClientRect();
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        const z = Math.max(1.6, Math.min(2.5, img.naturalWidth / r.width));
+        loupe.style.left = (img.offsetLeft + x - 95) + "px";
+        loupe.style.top = (img.offsetTop + y - 95) + "px";
+        loupe.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
+        loupe.style.backgroundSize = `${r.width * z}px ${r.height * z}px`;
+        loupe.style.backgroundPosition = `${R - x * z}px ${R - y * z}px`;
+        loupe.classList.add("on"); plate.classList.add("inspecting");
+      });
+      img.addEventListener("mouseleave", () => { loupe.classList.remove("on"); plate.classList.remove("inspecting"); });
+    });
+  }
+
+  // click a figure to enlarge it
+  const lb = document.getElementById("lightbox"), lbImg = lb.querySelector("img");
+  document.querySelectorAll("figure img").forEach(img => img.addEventListener("click", () => {
+    lbImg.src = img.src; lbImg.alt = img.alt; lb.classList.add("open");
+  }));
+  lb.addEventListener("click", () => lb.classList.remove("open"));
+  addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("open"); });
+</script>
+</body>
+</html>
